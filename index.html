@@ -156,6 +156,7 @@ mark{border-radius:2px;padding:0 1px;-webkit-box-decoration-break:clone;box-deco
 #ed ul ul,#ed ol ul{list-style:circle;margin:2px 0 4px}
 #ed ul ul ul{list-style:square}
 #ed li{margin:2px 0}
+.toolbar.float.nokb{padding-bottom:calc(7px + env(safe-area-inset-bottom))}
 .toolbar.float{position:fixed;z-index:45;margin:0;padding:7px 10px;background:color-mix(in srgb,var(--card) 94%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);border-bottom:0;box-shadow:0 -4px 16px rgba(0,0,0,.08)}
 .foot{border-top:1px solid var(--line);padding-top:6px}
 .tag-in{border:1px dashed var(--line);border-radius:999px;padding:5px 12px;background:none;outline:none;font-size:14px;width:150px}
@@ -228,12 +229,19 @@ mark[data-q]::after{content:"?";font:700 .62em var(--sans);color:var(--accent);v
 .mode-btn{padding:6px 14px;font-size:14px;border-radius:999px}
 .mode-btn.on{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
 .reading .tb.fmtb,.reading .fmt-sep{display:none}
-.read-hint{font-size:13px;color:var(--muted);margin:8px 0 0;display:none}
-.reading .read-hint{display:block}
+#tb:not(.float){display:none}
+.ed-wrap.reading .done-btn{display:none}
+.ed-wrap:not(.reading) .verse-btn{display:none}
+body.selecting #fab{display:none}
 #ed[contenteditable="false"]{cursor:text;-webkit-user-select:text;user-select:text}
-#selPop{position:fixed;z-index:70;display:flex;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 16px);gap:4px;align-items:center;padding:7px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.2)}
+#selPop{position:fixed;z-index:70;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom));width:max-content;max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none;display:flex;flex-wrap:nowrap;gap:5px;align-items:center;padding:7px;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.2)}
 #selPop[hidden]{display:none}
-#selPop .tb{min-width:36px;height:38px;padding:0 6px}
+#selPop .tb{flex:none;min-width:40px;height:40px;padding:0 7px}
+#selPop::-webkit-scrollbar{display:none}
+#selPop .tb.text{display:flex;align-items:center;gap:1px}
+body.selecting #toast{bottom:calc(150px + env(safe-area-inset-bottom))}
+@media (min-width:700px){#selPop{bottom:28px}}
+@media (prefers-reduced-motion:no-preference){#selPop:not([hidden]){animation:barUp .4s cubic-bezier(.34,1.4,.64,1)}@keyframes barUp{from{transform:translate(-50%,30px);opacity:0}}}
 #selPop .tb svg{width:18px;height:18px}
 #selPop .sep{width:1px;align-self:stretch;background:var(--line);margin:3px 2px}
 .outline-chip{margin:6px 0 4px}
@@ -795,8 +803,8 @@ function noteEditor(n){
     <div class="ed-bar"><a class="back" href="#notes">${icon('back')} Notes</a><span class="saved" id="savedLbl">Saved</span>
       <button class="icon-btn ${n.pinned?'on':''}" data-act="pinNote" aria-label="${n.pinned?'Unpin':'Pin'} note">${icon('pin')}</button>
       <button class="icon-btn" data-act="delNote" aria-label="Delete note">${icon('trash')}</button>
-      <button class="btn mode-btn ${editMode?'on':''}" data-act="toggleEdit" id="modeBtn">${editMode?'Done':icon('edit')+' Edit'}</button></div>
-    <p class="read-hint">Reading · press and hold to select words, then tap a color. Tap <b>Edit</b> to type.</p>
+      <button class="btn mode-btn verse-btn" data-act="selToVerse" data-keepsel>+ Verse</button>
+      <button class="btn mode-btn on done-btn" data-act="doneEdit">Done</button></div>
     <div class="toolbar" id="tb">
       <button class="tb fmtb" data-act="fmt" data-cmd="bold" aria-label="Bold"><b>B</b></button>
       <button class="tb fmtb" data-act="fmt" data-cmd="italic" aria-label="Italic"><i>I</i></button>
@@ -868,7 +876,17 @@ function bindNote(n){
   $('#nFoot').addEventListener('keydown',e=>{if(e.target.id==='tagIn'&&e.key==='Enter'){e.preventDefault();addTag(n,e.target.value)}});
   $('#nFoot').addEventListener('change',e=>{if(e.target.id==='tagIn'&&e.target.value.trim())addTag(n,e.target.value)});
   if(!n.title&&!n.html) setTimeout(()=>$('#nTitle')?.focus(),60);
-  ed.addEventListener('click',()=>{if(!editMode&&!plain(n.html)){setEditMode(true);ed.focus()}});
+  let hadSel=false;
+  ed.addEventListener('pointerdown',()=>{hadSel=!getSelection().isCollapsed&&!editMode});
+  ed.addEventListener('click',e=>{
+    if(editMode||hadSel||!getSelection().isCollapsed) return;   // a tap that just clears a selection doesn't start typing
+    const r=document.caretRangeFromPoint?document.caretRangeFromPoint(e.clientX,e.clientY):null;
+    setEditMode(true); ed.focus();
+    const s=getSelection(); s.removeAllRanges();
+    if(r&&ed.contains(r.startContainer)) s.addRange(r); else {const rr=document.createRange();rr.selectNodeContents(ed);rr.collapse(false);s.addRange(rr)}
+    setTimeout(placeToolbar,80);
+  });
+  ed.addEventListener('blur',()=>setTimeout(()=>{if(editMode&&document.activeElement!==ed&&$('#ed')===ed&&plain(n.html)){setEditMode(false)}},200));
 }
 function refreshItem(n){const it=$(`.pane-list .item[data-id="${n.id}"]`);if(it){const d=document.createElement('div');d.innerHTML=noteItem(n,true);it.replaceWith(d.firstElementChild)}}
 function addTag(it,val){
@@ -933,13 +951,13 @@ function fmt(cmd){
 function placeToolbar(){
   const tb=$('#tb'), ed=$('#ed'), head=$('.ed-head'); if(!tb||!ed) return;
   const vv=window.visualViewport, kb=vv&&(innerHeight-vv.height>120);
-  if(document.activeElement===ed&&kb){
-    if(!tb.classList.contains('float')){head.style.minHeight=head.offsetHeight+'px';tb.classList.add('float')}
+  if(document.activeElement===ed&&editMode){
+    tb.classList.add('float'); tb.classList.toggle('nokb',!kb);
     const d=$('#detail').getBoundingClientRect();
-    tb.style.left=Math.max(0,d.left)+'px'; tb.style.width=Math.min(d.width,innerWidth)+'px';
-    tb.style.top=(vv.offsetTop+vv.height-tb.offsetHeight)+'px';
+    const narrow=innerWidth<700; tb.style.left=(narrow?0:Math.max(0,d.left))+'px'; tb.style.width=(narrow?innerWidth:Math.min(d.width,innerWidth))+'px';
+    tb.style.top=((vv?vv.offsetTop+vv.height:innerHeight)-tb.offsetHeight-(kb?0:Math.max(0,parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab'))||0)))+'px';
     keepCaretVisible();
-  } else if(tb.classList.contains('float')){tb.classList.remove('float');tb.style.top=tb.style.left=tb.style.width='';head.style.minHeight=''}
+  } else if(tb.classList.contains('float')){tb.classList.remove('float');tb.style.top=tb.style.left=tb.style.width=''}
 }
 function keepCaretVisible(){
   const tb=$('#tb'); if(!tb||!tb.classList.contains('float')) return;
@@ -952,7 +970,8 @@ if(window.visualViewport){visualViewport.addEventListener('resize',placeToolbar)
 document.addEventListener('selectionchange',()=>{if(document.activeElement&&document.activeElement.id==='ed')keepCaretVisible()});
 
 function selToVerse(){
-  const r=edRange(false); if(!r||r.collapsed){toast('Select the verse text first.');return}
+  const r=edRange(false);
+  if(!r||r.collapsed){const n=curNote();const pr=n&&parseRefs(n.passage||'',false)[0];openVerse(null,{ref:pr?refStr(pr):'',note:n?`From: ${n.title||'note'}`:'',noteId:n?n.id:null});return}
   const text=r.toString().replace(/\s+/g,' ').trim();
   const ed=$('#ed'); const cs=new Set();
   $$('mark[data-c]',ed).forEach(m=>{if(r.intersectsNode(m))cs.add(m.dataset.c)});
@@ -969,11 +988,10 @@ function setEditMode(on){
   editMode=on; const ed=$('#ed'); if(!ed) return;
   ed.contentEditable=on?'true':'false';
   $('#edWrap').classList.toggle('reading',!on);
-  const b=$('#modeBtn'); if(b){b.classList.toggle('on',on);b.innerHTML=on?'Done':icon('edit')+' Edit'}
   if(!on){ed.blur();getSelection().removeAllRanges();placeToolbar()}
   hideSelPop();
 }
-function hideSelPop(){const p=$('#selPop');if(p)p.hidden=true}
+function hideSelPop(){const p=$('#selPop');if(p)p.hidden=true;document.body.classList.remove('selecting')}
 function showSelPop(){
   const ed=$('#ed'), p=$('#selPop'); if(!ed||!p||editMode) return hideSelPop();
   const s=getSelection(); if(!s.rangeCount||s.isCollapsed) return hideSelPop();
@@ -983,13 +1001,10 @@ function showSelPop(){
       `<span class="sep"></span><button class="tb text" data-act="clearHl" aria-label="Remove highlight">✕</button><button class="tb text" data-act="addQ" aria-label="Save as question">?</button><button class="tb text" data-act="selToVerse" aria-label="Save as verse" title="Save as verse">+${icon('verses')}</button>`;
     p.hidden=false;
   }
-  const rect=r.getBoundingClientRect(), w=p.offsetWidth, h=p.offsetHeight;
-  let top=rect.bottom+14; if(top+h>innerHeight-90) top=rect.top-h-14; top=Math.max(8,Math.min(innerHeight-h-90,top));
-  p.style.top=top+'px'; p.style.left=Math.max(8,Math.min(innerWidth-w-8,rect.left+rect.width/2-w/2))+'px';
+  document.body.classList.add('selecting');
 }
 let popT; document.addEventListener('selectionchange',()=>{clearTimeout(popT);popT=setTimeout(showSelPop,120)});
-addEventListener('scroll',()=>{if(!$('#selPop')?.hidden)showSelPop()},true);
-['pointerdown','mousedown'].forEach(t=>$('#selPop').addEventListener(t,e=>e.preventDefault()));
+['pointerdown','mousedown'].forEach(t=>{$('#selPop').addEventListener(t,e=>e.preventDefault());document.addEventListener(t,e=>{if(e.target.closest('[data-keepsel]'))e.preventDefault()})});
 
 /* ---------------- Questions ---------------- */
 function addQuestion(){
@@ -1302,7 +1317,7 @@ const ACTS={
     toast('Note deleted',()=>{S.notes.splice(i,0,n);save(true);location.hash='#notes/'+n.id})},
   undo:doUndo,
   pinNote:el=>{const n=curNote();if(!n)return;n.pinned=!n.pinned;save(true);el.classList.toggle('on',n.pinned);refreshListOnly();toast(n.pinned?'Pinned to the top':'Unpinned')},
-  toggleEdit:()=>{setEditMode(!editMode);if(editMode){const ed=$('#ed');ed.focus();const r=document.createRange();r.selectNodeContents(ed);r.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(r)}},
+  doneEdit:()=>{const ed=$('#ed');if(ed)ed.blur();setEditMode(false)},
   outline:()=>{const n=curNote();if(!n)return;const before=n.html;
     const T=n.kind==='sermon'?['Main points','Key verses','Application','Prayer']:['Observation — what does it say?','Interpretation — what does it mean?','Application — how do I live it?','Prayer'];
     const html=T.map(h=>`<h3>${h}</h3><ul><li><br></li></ul>`).join('');
