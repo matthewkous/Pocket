@@ -191,8 +191,8 @@ mark{border-radius:2px;padding:0 1px;-webkit-box-decoration-break:clone;box-deco
 .catpick button{display:flex;align-items:center;gap:10px;text-align:left;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer}
 .catpick button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .catpick .sw{width:20px;height:20px}
-.catpick .chk{margin-left:auto;color:var(--accent);visibility:hidden;font-weight:700}
-.catpick button[aria-pressed="true"] .chk{visibility:visible}
+.catpick .chk{margin-left:auto;color:var(--accent);font-weight:700}
+.catpick button[aria-pressed="false"] .chk{opacity:0}
 .choice{display:grid;gap:10px}
 .choice button{display:flex;gap:14px;align-items:center;text-align:left;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--card);cursor:pointer}
 .choice b{display:block;font-size:17px}
@@ -241,7 +241,7 @@ body.selecting #fab{display:none}
 #selPop .tb.text{display:flex;align-items:center;justify-content:center;gap:1px;font-size:17px;line-height:1;padding:0}
 body.selecting #toast{bottom:calc(150px + env(safe-area-inset-bottom))}
 @media (min-width:700px){#selPop{bottom:28px}}
-@media (prefers-reduced-motion:no-preference){#selPop:not([hidden]){animation:barUp .4s cubic-bezier(.34,1.4,.64,1)}@keyframes barUp{from{transform:translate(-50%,30px);opacity:0}}}
+
 #selPop .tb svg{width:18px;height:18px}
 #selPop .sep{width:1px;align-self:stretch;background:var(--line);margin:3px 2px}
 .outline-chip{margin:6px 0 4px}
@@ -263,63 +263,66 @@ body.selecting #toast{bottom:calc(150px + env(safe-area-inset-bottom))}
 .fold-t{font:600 13px var(--sans);letter-spacing:.06em;text-transform:uppercase}
 .fold-h .dots{flex:1}
 .fold-h .sw{width:11px;height:11px}
-.chev{width:20px;height:20px;transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
+.chev{width:20px;height:20px}
 .fold:not(.open) .chev{transform:rotate(-90deg)}
-.fold-b{display:grid;grid-template-rows:0fr;transition:grid-template-rows .38s cubic-bezier(.2,.8,.2,1)}
+.fold-b{display:grid;grid-template-rows:0fr}
 .fold.open .fold-b{grid-template-rows:1fr}
 .fold-in{overflow:hidden;min-height:0}
-.fold-in>*{transition:opacity .3s ease,transform .4s cubic-bezier(.34,1.3,.64,1)}
-.fold:not(.open) .fold-in>*{opacity:0;transform:translateY(-8px) scale(.98)}
+.fold:not(.open) .fold-in>*{opacity:0}
 .fold.open .fold-in{padding-bottom:2px}
 
-/* ---------- bubbly, reactive taps ---------- */
+/* ---------- motion: smooth glides, soft springs, bouncy taps ---------- */
+:root{--glide:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.56,.64,1);--springsoft:cubic-bezier(.3,1.25,.5,1)}
 @media (prefers-reduced-motion: no-preference){
-  .btn,.chip,.tb,.icon-btn,#fab,.seg button,.catpick button,.choice button,.theme-card,#tabs a,#side a.nav,.item,.legend a{transition:transform .45s cubic-bezier(.34,1.56,.64,1),background-color .2s,box-shadow .2s,border-color .2s}
-  .btn:active,.chip:active,.tb:active,.icon-btn:active,.seg button:active,#tabs a:active,#side a.nav:active,.theme-card:active{transform:scale(.88);transition-duration:.08s}
-  #fab:active{transform:scale(.86) rotate(-8deg);transition-duration:.08s}
-  .item:active,.legend a:active,.catpick button:active,.choice button:active{transform:scale(.97);transition-duration:.08s}
-  .pop{animation:pop .5s cubic-bezier(.34,1.56,.64,1)}
-  @keyframes pop{0%{transform:scale(.86)}45%{transform:scale(1.1)}75%{transform:scale(.97)}100%{transform:scale(1)}}
-  #tabs a.on svg,#side a.nav.on svg{animation:pop .55s cubic-bezier(.34,1.56,.64,1)}
-  .list>*{animation:rise .5s cubic-bezier(.34,1.35,.64,1) backwards}
-  .list>*:nth-child(2){animation-delay:.04s}.list>*:nth-child(3){animation-delay:.08s}.list>*:nth-child(4){animation-delay:.12s}.list>*:nth-child(5){animation-delay:.16s}.list>*:nth-child(6){animation-delay:.2s}.list>*:nth-child(n+7){animation-delay:.24s}
-  .chips>.chip,.tgrid>.chip{animation:rise .45s cubic-bezier(.34,1.5,.64,1) backwards}
-  @keyframes rise{from{opacity:0;transform:translateY(10px) scale(.96)}}
-  #sheetWrap:not([hidden]){animation:fadeIn .2s ease}
-  #sheetWrap:not([hidden]) #sheet{animation:sheetUp .5s cubic-bezier(.34,1.3,.64,1)}
+  /* taps: squish on press, spring back on release (unchanged — the part that felt good) */
+  .btn,.chip,.tb,.icon-btn,#fab,.seg button,.catpick button,.choice button,.theme-card,#tabs a,#side a.nav,.item,.legend a,.fold-h{transition:transform .5s var(--spring),background-color .25s ease,box-shadow .25s ease,border-color .25s ease,color .25s ease}
+  .btn:active,.chip:active,.tb:active,.icon-btn:active,.seg button:active,#tabs a:active,#side a.nav:active,.theme-card:active{transform:scale(.9);transition-duration:.12s;transition-timing-function:ease-out}
+  #fab:active{transform:scale(.88);transition-duration:.12s;transition-timing-function:ease-out}
+  .item:active,.legend a:active,.catpick button:active,.choice button:active,.fold-h:active{transform:scale(.975);transition-duration:.15s;transition-timing-function:ease-out}
+  .pop{animation:pop .6s var(--glide)}
+  @keyframes pop{0%{transform:scale(.9)}40%{transform:scale(1.06)}70%{transform:scale(.99)}100%{transform:scale(1)}}
+  #tabs a.on svg,#side a.nav.on svg{animation:pop .6s var(--glide)}
+  .sw{transition:transform .5s var(--spring)}
+  .tb:active .sw{transform:scale(1.18)}
+  .qbadge{transition:transform .5s var(--spring)}
+  .item:active .qbadge{transform:rotate(-8deg) scale(1.06)}
+
+  /* screens: one calm glide, no staggering or replays */
+  @keyframes fadeUp{from{opacity:0;transform:translateY(6px)}}
   @keyframes fadeIn{from{opacity:0}}
-  @keyframes sheetUp{from{transform:translateY(60%);opacity:.4}}
-  @media (min-width:700px){@keyframes sheetUp{from{transform:scale(.88);opacity:0}}}
-  #toast{transform:translate(-50%,16px) scale(.9);transition:opacity .2s,transform .45s cubic-bezier(.34,1.56,.64,1)}
-  #toast.show{transform:translate(-50%,0) scale(1)}
-  mark.fresh{animation:markIn .7s ease-out}
-  @keyframes markIn{0%{box-shadow:0 0 0 0 rgba(255,215,90,0)}35%{box-shadow:0 0 0 6px rgba(255,215,90,.55)}100%{box-shadow:0 0 0 0 rgba(255,215,90,0)}}
-  .catpick button[aria-pressed="true"] .chk{animation:pop .45s cubic-bezier(.34,1.56,.64,1)}
-  main:not(.has-split)>*{animation:viewIn .4s cubic-bezier(.2,.8,.2,1) backwards}
-  @keyframes viewIn{from{opacity:0;transform:translateY(10px)}}
-  .pane-detail>*{animation:viewIn .4s cubic-bezier(.2,.8,.2,1) backwards}
+  main:not(.has-split)>*{animation:fadeUp .45s var(--glide) backwards}
+  .pane-detail>*{animation:fadeUp .45s var(--glide) backwards}
   @media (max-width:699px){
-    .split.has-detail .pane-detail>*{animation:slideIn .42s cubic-bezier(.2,.9,.25,1) backwards}
-    .split:not(.has-detail) .pane-list{animation:slideBack .38s cubic-bezier(.2,.9,.25,1) backwards}
+    .split.has-detail .pane-detail>*{animation:glideIn .5s var(--glide) backwards}
+    .split:not(.has-detail) .pane-list{animation:glideBack .45s var(--glide) backwards}
   }
-  @keyframes slideIn{from{opacity:0;transform:translateX(36px)}}
-  @keyframes slideBack{from{opacity:.4;transform:translateX(-24px)}}
-  .topic-h{animation:viewIn .45s cubic-bezier(.34,1.4,.64,1) backwards}
-  #selPop:not([hidden]) .tb{animation:barPop .42s cubic-bezier(.34,1.6,.64,1) backwards}
-  #selPop .tb:nth-child(2){animation-delay:.03s}#selPop .tb:nth-child(3){animation-delay:.06s}#selPop .tb:nth-child(4){animation-delay:.09s}#selPop .tb:nth-child(5){animation-delay:.12s}#selPop .tb:nth-child(6){animation-delay:.15s}#selPop .tb:nth-child(n+7){animation-delay:.18s}
-  @keyframes barPop{from{opacity:0;transform:translateY(14px) scale(.7)}}
-  .toolbar.float{animation:tbUp .38s cubic-bezier(.34,1.3,.64,1)}
-  @keyframes tbUp{from{transform:translateY(100%);opacity:0}}
-  .saved.pulse{animation:savedPulse .7s ease}
-  @keyframes savedPulse{0%{color:var(--accent);transform:scale(1.12)}100%{transform:none}}
-  .revisit{animation:viewIn .5s cubic-bezier(.34,1.3,.64,1) backwards}
-  .rv-body{animation:fadeSwap .5s ease}
-  @keyframes fadeSwap{from{opacity:0;filter:blur(3px)}}
-  .item:active mark{filter:saturate(1.3) brightness(1.03)}
-  .sw{transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
-  .tb:active .sw{transform:scale(1.25)}
-  .qbadge{transition:transform .4s cubic-bezier(.34,1.56,.64,1)}
-  .item:active .qbadge{transform:rotate(-12deg) scale(1.1)}
+  @keyframes glideIn{from{opacity:0;transform:translateX(28px)}}
+  @keyframes glideBack{from{opacity:0;transform:translateX(-16px)}}
+
+  /* things that appear: soft spring */
+  #sheetWrap:not([hidden]){animation:fadeIn .3s ease}
+  #sheetWrap:not([hidden]) #sheet{animation:sheetUp .55s var(--springsoft)}
+  @keyframes sheetUp{from{transform:translateY(100%)}}
+  @media (min-width:700px){#sheetWrap:not([hidden]) #sheet{animation:sheetPop .5s var(--springsoft)}@keyframes sheetPop{from{opacity:0;transform:scale(.94)}}}
+  #toast{transform:translate(-50%,20px);transition:opacity .3s ease,transform .55s var(--springsoft)}
+  #toast.show{transform:translate(-50%,0)}
+  #selPop:not([hidden]){animation:barUp .5s var(--springsoft)}
+  @keyframes barUp{from{opacity:0;transform:translate(-50%,24px)}}
+  .toolbar.float{animation:tbUp .45s var(--glide)}
+  @keyframes tbUp{from{transform:translateY(100%)}}
+
+  /* small, quiet details */
+  mark.fresh{animation:markIn .9s ease}
+  @keyframes markIn{0%{box-shadow:0 0 0 0 rgba(255,215,90,0)}40%{box-shadow:0 0 0 5px rgba(255,215,90,.45)}100%{box-shadow:0 0 0 0 rgba(255,215,90,0)}}
+  .catpick .chk{transition:transform .5s var(--spring),opacity .2s}
+  .catpick button[aria-pressed="false"] .chk{transform:scale(.4);opacity:0}
+  .saved.pulse{animation:savedPulse 1s ease}
+  @keyframes savedPulse{0%{color:var(--accent)}}
+  .rv-body{animation:fadeIn .5s ease}
+  .item:active mark{filter:saturate(1.2)}
+  .fold-b{transition:grid-template-rows .5s var(--glide)}
+  .fold-in>*{transition:opacity .35s ease}
+  .chev{transition:transform .55s var(--spring)}
 }
 #side .brand{display:flex;align-items:center;justify-content:center;gap:10px}
 #side .brand img{width:30px;height:30px;border-radius:7px}
