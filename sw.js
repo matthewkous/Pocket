@@ -1,7 +1,7 @@
 // Pocket service worker: lets the app open offline.
 // Always asks GitHub for the newest files first (skipping the browser's 10-minute cache),
 // and only falls back to the saved copy when there's no internet.
-const V = 'pocket-v7';
+const V = 'pocket-v8';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './icon.svg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => Promise.all(FILES.map(f => fetch(f, { cache: 'no-cache' }).then(r => r.ok && c.put(f, r)).catch(() => {})))));

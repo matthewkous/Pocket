@@ -238,7 +238,7 @@ body.selecting #fab{display:none}
 #selPop[hidden]{display:none}
 #selPop .tb{flex:none;min-width:40px;height:40px;padding:0 7px}
 #selPop::-webkit-scrollbar{display:none}
-#selPop .tb.text{display:flex;align-items:center;gap:1px}
+#selPop .tb.text{display:flex;align-items:center;justify-content:center;gap:1px;font-size:17px;line-height:1;padding:0}
 body.selecting #toast{bottom:calc(150px + env(safe-area-inset-bottom))}
 @media (min-width:700px){#selPop{bottom:28px}}
 @media (prefers-reduced-motion:no-preference){#selPop:not([hidden]){animation:barUp .4s cubic-bezier(.34,1.4,.64,1)}@keyframes barUp{from{transform:translate(-50%,30px);opacity:0}}}
@@ -257,6 +257,20 @@ body.selecting #toast{bottom:calc(150px + env(safe-area-inset-bottom))}
 .item.done .q-text{color:var(--muted)}
 .pin-mark{color:var(--accent);font-size:12px}
 .icon-btn.on{color:var(--accent)}
+
+/* ---------- collapsible sections ---------- */
+.fold-h{display:flex;width:100%;align-items:center;gap:8px;margin-left:-3px;background:none;border:0;padding:22px 0 8px;cursor:pointer;color:var(--muted);text-align:left}
+.fold-t{font:600 13px var(--sans);letter-spacing:.06em;text-transform:uppercase}
+.fold-h .dots{flex:1}
+.fold-h .sw{width:11px;height:11px}
+.chev{width:20px;height:20px;transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
+.fold:not(.open) .chev{transform:rotate(-90deg)}
+.fold-b{display:grid;grid-template-rows:0fr;transition:grid-template-rows .38s cubic-bezier(.2,.8,.2,1)}
+.fold.open .fold-b{grid-template-rows:1fr}
+.fold-in{overflow:hidden;min-height:0}
+.fold-in>*{transition:opacity .3s ease,transform .4s cubic-bezier(.34,1.3,.64,1)}
+.fold:not(.open) .fold-in>*{opacity:0;transform:translateY(-8px) scale(.98)}
+.fold.open .fold-in{padding-bottom:2px}
 
 /* ---------- bubbly, reactive taps ---------- */
 @media (prefers-reduced-motion: no-preference){
@@ -281,6 +295,31 @@ body.selecting #toast{bottom:calc(150px + env(safe-area-inset-bottom))}
   mark.fresh{animation:markIn .7s ease-out}
   @keyframes markIn{0%{box-shadow:0 0 0 0 rgba(255,215,90,0)}35%{box-shadow:0 0 0 6px rgba(255,215,90,.55)}100%{box-shadow:0 0 0 0 rgba(255,215,90,0)}}
   .catpick button[aria-pressed="true"] .chk{animation:pop .45s cubic-bezier(.34,1.56,.64,1)}
+  main:not(.has-split)>*{animation:viewIn .4s cubic-bezier(.2,.8,.2,1) backwards}
+  @keyframes viewIn{from{opacity:0;transform:translateY(10px)}}
+  .pane-detail>*{animation:viewIn .4s cubic-bezier(.2,.8,.2,1) backwards}
+  @media (max-width:699px){
+    .split.has-detail .pane-detail>*{animation:slideIn .42s cubic-bezier(.2,.9,.25,1) backwards}
+    .split:not(.has-detail) .pane-list{animation:slideBack .38s cubic-bezier(.2,.9,.25,1) backwards}
+  }
+  @keyframes slideIn{from{opacity:0;transform:translateX(36px)}}
+  @keyframes slideBack{from{opacity:.4;transform:translateX(-24px)}}
+  .topic-h{animation:viewIn .45s cubic-bezier(.34,1.4,.64,1) backwards}
+  #selPop:not([hidden]) .tb{animation:barPop .42s cubic-bezier(.34,1.6,.64,1) backwards}
+  #selPop .tb:nth-child(2){animation-delay:.03s}#selPop .tb:nth-child(3){animation-delay:.06s}#selPop .tb:nth-child(4){animation-delay:.09s}#selPop .tb:nth-child(5){animation-delay:.12s}#selPop .tb:nth-child(6){animation-delay:.15s}#selPop .tb:nth-child(n+7){animation-delay:.18s}
+  @keyframes barPop{from{opacity:0;transform:translateY(14px) scale(.7)}}
+  .toolbar.float{animation:tbUp .38s cubic-bezier(.34,1.3,.64,1)}
+  @keyframes tbUp{from{transform:translateY(100%);opacity:0}}
+  .saved.pulse{animation:savedPulse .7s ease}
+  @keyframes savedPulse{0%{color:var(--accent);transform:scale(1.12)}100%{transform:none}}
+  .revisit{animation:viewIn .5s cubic-bezier(.34,1.3,.64,1) backwards}
+  .rv-body{animation:fadeSwap .5s ease}
+  @keyframes fadeSwap{from{opacity:0;filter:blur(3px)}}
+  .item:active mark{filter:saturate(1.3) brightness(1.03)}
+  .sw{transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+  .tb:active .sw{transform:scale(1.25)}
+  .qbadge{transition:transform .4s cubic-bezier(.34,1.56,.64,1)}
+  .item:active .qbadge{transform:rotate(-12deg) scale(1.1)}
 }
 #side .brand{display:flex;align-items:center;justify-content:center;gap:10px}
 #side .brand img{width:30px;height:30px;border-radius:7px}
@@ -833,6 +872,12 @@ function noteEditor(n){
   <div id="ed" contenteditable="${editMode}" data-ph="Start writing… Select words and tap a color to highlight them." spellcheck="true">${sanitize(n.html)}</div>
   <div class="foot" id="nFoot">${noteFoot(n)}</div></div>`;
 }
+function fold(key,title,count,catIds,inner){
+  const open=(S.folds||{})[key]!==false;
+  return `<section class="fold ${open?'open':''}" data-fold="${key}">
+    <button class="fold-h" data-act="fold" aria-expanded="${open}"><svg class="i chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="fold-t">${title} · ${count}</span><span class="dots">${catIds.map(id=>sw(cat(id))).join('')}</span></button>
+    <div class="fold-b"><div class="fold-in">${inner}</div></div></section>`;
+}
 function noteFoot(n){
   const ts=topicsOf(n), refs=refsOfNote(n), marks=noteMarks(n);
   const byCat={}; marks.forEach(m=>(byCat[m.c]=byCat[m.c]||[]).push(m.text));
@@ -845,18 +890,18 @@ function noteFoot(n){
     const linked=sortedVerses().filter(v=>v.noteId===n.id||refs.some(r=>refMatch(r,verseRef(v))));
     const unsaved=refs.filter(r=>!S.verses.some(v=>refMatch(r,verseRef(v))));
     if(!linked.length&&!unsaved.length) return '';
-    return `<h2 class="sec">Verses in this note · ${linked.length}</h2>
-      ${linked.length?`<div class="list">${linked.map(verseItem).join('')}</div>`:''}
-      ${unsaved.length?`<p class="small muted" style="margin:10px 0 6px">Mentioned but not saved yet — tap to add with its colors:</p><div class="chips">${unsaved.map(r=>`<button class="chip" data-act="refChip" data-ref="${esc(refStr(r))}">+ ${esc(refStr(r))}</button>`).join('')}</div>`:''}`;
+    return fold('verses','Verses in this note',linked.length,[...new Set(linked.flatMap(v=>v.cats||[]))],
+      `${linked.length?`<div class="list">${linked.map(verseItem).join('')}</div>`:''}
+      ${unsaved.length?`<p class="small muted" style="margin:10px 0 6px">Mentioned but not saved yet — tap to add with its colors:</p><div class="chips">${unsaved.map(r=>`<button class="chip" data-act="refChip" data-ref="${esc(refStr(r))}">+ ${esc(refStr(r))}</button>`).join('')}</div>`:''}`);
   })()}
-  ${(()=>{const qs=(S.questions||[]).filter(q=>q.noteId===n.id);return qs.length?`<h2 class="sec">Questions · ${qs.length}</h2><div class="list">${qs.map(qItem).join('')}</div>`:''})()}
-  ${marks.length?`<h2 class="sec">Highlights in this note</h2>${S.cats.filter(c=>byCat[c.id]).map(c=>`<div style="margin-bottom:8px"><div class="row small muted">${sw(c)} ${esc(c.name)}</div>${byCat[c.id].map(t=>`<div class="hl-snip" style="margin:3px 0 0 22px"><mark data-c="${esc(c.id)}">${esc(t)}</mark></div>`).join('')}</div>`).join('')}`:''}`;
+  ${(()=>{const qs=(S.questions||[]).filter(q=>q.noteId===n.id);return qs.length?fold('questions','Questions',qs.length,[],`<div class="list">${qs.map(qItem).join('')}</div>`):''})()}
+  ${marks.length?fold('highlights','Highlights in this note',marks.length,Object.keys(byCat),S.cats.filter(c=>byCat[c.id]).map(c=>`<div style="margin-bottom:8px"><div class="row small muted">${sw(c)} ${esc(c.name)}</div>${byCat[c.id].map(t=>`<div class="hl-snip" style="margin:3px 0 0 22px"><mark data-c="${esc(c.id)}">${esc(t)}</mark></div>`).join('')}</div>`).join('')):''}`;
 }
 let footT;
 function bindNote(n){
   const ed=$('#ed');
   const touch=()=>{n.updated=Date.now();save();$('#savedLbl').textContent='Saving…';clearTimeout(footT);
-    footT=setTimeout(()=>{$('#savedLbl').textContent='Saved';const f=$('#nFoot');if(f&&!f.contains(document.activeElement))f.innerHTML=noteFoot(n);refreshItem(n)},700)};
+    footT=setTimeout(()=>{const sl=$('#savedLbl');if(sl){sl.textContent='Saved ✓';sl.classList.remove('pulse');void sl.offsetWidth;sl.classList.add('pulse')}const f=$('#nFoot');if(f&&!f.contains(document.activeElement)){const h=noteFoot(n);if(f._h!==h){f.innerHTML=h;f._h=h}}refreshItem(n)},700)};
   const bindIn=(sel,k)=>{$(sel).addEventListener('input',e=>{n[k]=e.target.value;touch()})};
   bindIn('#nTitle','title');bindIn('#nDate','date');bindIn('#nPassage','passage');bindIn('#nSpeaker','speaker');bindIn('#nPlace','place');
   $('#nTitle').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ed.focus()}});
@@ -1316,6 +1361,8 @@ const ACTS={
   delNote:()=>{const n=curNote();if(!n)return;const i=S.notes.indexOf(n);S.notes.splice(i,1);openNoteId=null;save(true);location.hash='#notes';
     toast('Note deleted',()=>{S.notes.splice(i,0,n);save(true);location.hash='#notes/'+n.id})},
   undo:doUndo,
+  fold:el=>{const sec=el.closest('.fold');const open=!sec.classList.contains('open');sec.classList.toggle('open',open);el.setAttribute('aria-expanded',open);
+    S.folds=S.folds||{};S.folds[sec.dataset.fold]=open;save()},
   pinNote:el=>{const n=curNote();if(!n)return;n.pinned=!n.pinned;save(true);el.classList.toggle('on',n.pinned);refreshListOnly();toast(n.pinned?'Pinned to the top':'Unpinned')},
   doneEdit:()=>{const ed=$('#ed');if(ed)ed.blur();setEditMode(false)},
   outline:()=>{const n=curNote();if(!n)return;const before=n.html;
