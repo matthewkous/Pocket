@@ -290,7 +290,9 @@ body.selecting #toast{bottom:calc(150px + env(safe-area-inset-bottom))}
   /* screens: one calm glide, no staggering or replays */
   @keyframes fadeUp{from{opacity:0;transform:translateY(6px)}}
   @keyframes fadeIn{from{opacity:0}}
-  main:not(.has-split)>*{animation:fadeUp .45s var(--glide) backwards}
+  main.enter:not(.has-split)>*{animation:fadeUp .45s var(--glide) backwards}
+  .swap{animation:swapIn .35s ease-out}
+  @keyframes swapIn{from{opacity:.35}}
   .pane-detail>*{animation:fadeUp .45s var(--glide) backwards}
   @media (max-width:699px){
     .split.has-detail .pane-detail>*{animation:glideIn .5s var(--glide) backwards}
@@ -770,7 +772,7 @@ const empty=(msg)=>`<div class="empty">${msg}</div>`;
 
 /* ---------------- Router ---------------- */
 const TABS=[['notes','Notes'],['verses','Verses'],['colors','Highlights'],['topics','Topics'],['settings','Settings']];
-let route={tab:'notes',arg:''}, openNoteId=null;
+let route={tab:'notes',arg:''}, openNoteId=null, lastTab=null;
 function parseHash(){const h=decodeURIComponent(location.hash.slice(1));const i=h.indexOf('/');const tab=(i<0?h:h.slice(0,i))||'notes';return {tab,arg:i<0?'':h.slice(i+1)}}
 function cleanupEmptyNote(){
   if(!openNoteId) return; const n=S.notes.find(x=>x.id===openNoteId);
@@ -784,12 +786,13 @@ function render(){
   openNoteId=nextNote;
   const nav=TABS.map(([k,l])=>`<a class="nav ${route.tab===k||(route.tab==='search'&&false)?'on':''}" href="#${k}">${icon(k)}<span>${l}</span></a>`).join('');
   $('#tabs').innerHTML=nav; $('#side').innerHTML=`<div class="brand"><img src="icon-192.png" alt=""><span>Pocket</span></div>`+nav;
-  const main=$('#main'); main.classList.remove('has-split'); document.body.classList.remove('detail');
+  const main=$('#main'); const tabChanged=route.tab!==lastTab; lastTab=route.tab; main.classList.remove('has-split','enter'); document.body.classList.remove('detail');
   const titles={questions:'Questions',notes:'Notes',verses:'Verses',colors:'Highlights',topics:'Topics',settings:'Settings',search:'Search'};
   $('#vtitle').textContent=titles[route.tab]||'Notes';
   if(route.tab!=='search'&&document.activeElement!==$('#q')) $('#q').value='';
   const V={questions:viewQuestions,notes:viewNotes,verses:viewVerses,colors:viewColors,topics:viewTopics,settings:viewSettings,search:viewSearch}[route.tab]||viewNotes;
   V(main,route.arg);
+  if(tabChanged) main.classList.add('enter');
   if(!route.arg||route.tab==='settings'||route.tab==='search'||route.tab==='verses') main.scrollTop=0;
 }
 function split(main,listHtml,detailHtml,hasDetail){
@@ -1104,7 +1107,7 @@ function viewVerses(main){
     <button class="chip ${!verseCatFilter?'on':''}" data-act="verseCat" data-c="">All</button>
     ${S.cats.map(c=>`<button class="chip ${verseCatFilter===c.id?'on':''}" data-act="verseCat" data-c="${esc(c.id)}">${sw(c)} ${esc(c.name)}</button>`).join('')}</div>
     <div class="toolbar-row small muted">Sort: <button class="chip ${verseSort==='bible'?'on':''}" data-act="verseSort" data-k="bible">Bible order</button><button class="chip ${verseSort==='recent'?'on':''}" data-act="verseSort" data-k="recent">Recently added</button></div>
-    <div class="list">${vs.map(verseItem).join('')||empty('No verses here yet. Tap <b>+</b> and choose <b>Verse</b> to save one with its highlight colors.')}</div>`;
+    <div class="list ${route.tab===lastTab?'swap':''}">${vs.map(verseItem).join('')||empty('No verses here yet. Tap <b>+</b> and choose <b>Verse</b> to save one with its highlight colors.')}</div>`;
 }
 function openVerse(id,preset){
   const ex=id&&S.verses.find(v=>v.id===id);
@@ -1162,10 +1165,16 @@ function viewColors(main,cid){
   const counts=id=>S.verses.filter(v=>(v.cats||[]).includes(id)).length+S.notes.reduce((a,n)=>a+noteMarks(n).filter(m=>m.c===id).length,0);
   const vs=sortedVerses().filter(v=>(v.cats||[]).includes(c.id));
   const hs=[]; sortedNotes().forEach(n=>noteMarks(n).filter(m=>m.c===c.id).forEach(m=>hs.push([n,m])));
-  main.innerHTML=`<div class="legend">${S.cats.map(x=>`<a href="#colors/${encodeURIComponent(x.id)}" class="${x.id===c.id?'on':''}">${sw(x)}<span><span class="nm">${esc(x.name)}</span><br><span class="ds">${esc(x.desc)}</span></span><span class="ct">${counts(x.id)}</span></a>`).join('')}</div>
-   <h2 class="sec">Verses · ${vs.length}</h2><div class="list">${vs.map(verseItem).join('')||empty('No verses saved with this color yet.')}</div>
+  const results=`<h2 class="sec">Verses · ${vs.length}</h2><div class="list">${vs.map(verseItem).join('')||empty('No verses saved with this color yet.')}</div>
    <h2 class="sec">From your notes · ${hs.length}</h2><div class="list">${hs.map(([n,m])=>hlItem(n,m)).join('')||empty('Nothing highlighted with this color in your notes yet.')}</div>
    ${c.topic?`<p class="small muted" style="margin-top:20px">Items with this color are also filed under the topic <a href="${topicHref(c.topic)}">${esc(c.topic)}</a>.</p>`:''}`;
+  const box=$('#colorResults',main);
+  if(box&&!main.classList.contains('has-split')&&main.querySelectorAll('.legend a').length===S.cats.length){
+    $$('.legend a',main).forEach(a=>{a.classList.toggle('on',a.dataset.c===c.id);const ct=a.querySelector('.ct');if(ct)ct.textContent=counts(a.dataset.c)});
+    box.innerHTML=`<div class="swap">${results}</div>`; return;
+  }
+  main.innerHTML=`<div class="legend">${S.cats.map(x=>`<a href="#colors/${encodeURIComponent(x.id)}" data-c="${esc(x.id)}" class="${x.id===c.id?'on':''}">${sw(x)}<span><span class="nm">${esc(x.name)}</span><br><span class="ds">${esc(x.desc)}</span></span><span class="ct">${counts(x.id)}</span></a>`).join('')}</div>
+   <div id="colorResults">${results}</div>`;
 }
 
 /* ---------------- Topics ---------------- */
