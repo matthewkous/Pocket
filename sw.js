@@ -1,5 +1,5 @@
 // Pocket service worker: lets the app open offline. Network first so updates show up.
-const V = 'pocket-v3';
+const V = 'pocket-v4';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './icon.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
